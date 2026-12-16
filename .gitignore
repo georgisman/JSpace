@@ -1,0 +1,17 @@
+.DS_Store
+.DS_Store?
+build/
+DerivedData/
+.swiftpm/
+.build/
+*.dmg
+*.pkg
+*.zip
+*.app/
+*.o
+*.p12
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+Resources/*.icns
