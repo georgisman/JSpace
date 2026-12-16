@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="1">
+    <title>JSpace Alpha</title>
+    <welcome file="Welcome.html" mime-type="text/html"/>
+    <conclusion file="Conclusion.html" mime-type="text/html"/>
+    <options customize="never" require-scripts="false" hostArchitectures="@ARCH@"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="14.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="default">
+            <line choice="studio.nesmeyanov.JSpace"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="studio.nesmeyanov.JSpace" visible="false">
+        <pkg-ref id="studio.nesmeyanov.JSpace"/>
+    </choice>
+    <pkg-ref id="studio.nesmeyanov.JSpace" version="@VERSION@" onConclusion="none">Application.pkg</pkg-ref>
+</installer-gui-script>

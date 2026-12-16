@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>ru</string>
+  <key>CFBundleLocalizations</key><array><string>ru</string></array>
+  <key>CFBundleExecutable</key><string>JSpace</string>
+  <key>CFBundleIdentifier</key><string>studio.nesmeyanov.JSpace</string>
+  <key>CFBundleName</key><string>JSpace</string>
+  <key>CFBundleDisplayName</key><string>JSpace</string>
+  <key>CFBundleIconFile</key><string>JSpace.icns</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Чтобы включить размеры файлов из «Документов» в анализ диска.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Чтобы включить размеры файлов с рабочего стола в анализ диска.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Чтобы проверить объём загруженных файлов.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Чтобы анализировать размеры файлов и папок на выбранных подключённых дисках.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>Чтобы анализировать размеры файлов и папок в выбранной сетевой папке.</string>
+</dict>
+</plist>
