@@ -1,0 +1,5 @@
+"NSDocumentsFolderUsageDescription" = "Чтобы включить размеры файлов из «Документов» в анализ диска.";
+"NSDesktopFolderUsageDescription" = "Чтобы включить размеры файлов с рабочего стола в анализ диска.";
+"NSDownloadsFolderUsageDescription" = "Чтобы проверить объём загруженных файлов.";
+"NSRemovableVolumesUsageDescription" = "Чтобы анализировать размеры файлов и папок на выбранных подключённых дисках.";
+"NSNetworkVolumesUsageDescription" = "Чтобы анализировать размеры файлов и папок в выбранной сетевой папке.";

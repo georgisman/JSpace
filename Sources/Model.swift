@@ -21,7 +21,7 @@ struct Target: Identifiable, Hashable, Sendable {
         return Int64(min(capacity * 0.25, max(30, min(200, 0.15 * capacity))).rounded(.up)) * 1_000_000_000
     }
     var icon: String { isFolder ? "folder.fill" : (inside ? "internaldrive.fill" : "externaldrive.fill") }
-    var type: String { isFolder ? "Папка" : (inside ? "Встроенный диск" : "Подключённый диск") }
+    var type: String { isFolder ? tr("Папка", "Folder") : (inside ? tr("Встроенный диск", "Internal drive") : tr("Подключённый диск", "External drive")) }
     static let keys: Set<URLResourceKey> = [.volumeNameKey, .volumeLocalizedNameKey, .volumeUUIDStringKey,
         .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeIsInternalKey, .volumeIsLocalKey,
         .volumeIsBrowsableKey, .volumeIsRootFileSystemKey, .volumeLocalizedFormatDescriptionKey]
@@ -71,6 +71,14 @@ struct Target: Identifiable, Hashable, Sendable {
 enum Tab: String, CaseIterable, Identifiable {
     case overview = "Обзор", folders = "По папкам", largest = "Крупные файлы", caches = "Кэши"
     var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .overview: return tr("Обзор", "Overview")
+        case .folders: return tr("По папкам", "Folders")
+        case .largest: return tr("Крупные файлы", "Large files")
+        case .caches: return tr("Кэши приложений", "App caches")
+        }
+    }
     var symbol: String {
         switch self {
         case .overview: return "square.grid.2x2"
@@ -91,8 +99,28 @@ enum Order: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+extension Scope {
+    var title: String {
+        switch self {
+        case .all: return tr("Все", "All")
+        case .user: return tr("Пользовательские", "User")
+        case .system: return tr("Системные", "System")
+        case .creative: return tr("Фото и видео", "Photo and video")
+        }
+    }
+}
+extension Order {
+    var title: String {
+        switch self {
+        case .size: return tr("По размеру", "Size")
+        case .name: return tr("По имени", "Name")
+        case .count: return tr("По числу файлов", "File count")
+        }
+    }
+}
+
 enum DetailSheet: String, Identifiable {
-    case help, skips, access, cosmos, speed
+    case help, skips, access, cosmos, speed, settings, history, disk, about
     var id: String { rawValue }
 }
 
@@ -111,6 +139,19 @@ extension DiskEntry: Identifiable {
         return ["adobe", "cameraraw", "camera raw", "lightroom", ".lrdata", "captureone", "capture one",
                 "cacheclip", "blackmagic", "davinci", "final cut", "photoshop", "premiere", "media cache", "after effects", "capcut"].contains { p.contains($0) }
     }
+    var cacheTitle: String {
+        let p = path.lowercased()
+        if p.hasSuffix("previews.lrdata") || p.contains("lightroom") { return "Lightroom Classic" }
+        if p.contains("cameraraw") || p.contains("camera raw") { return "Camera Raw" }
+        if p.contains("premiere") { return "Premiere Pro" }
+        if p.contains("adobe/") && p.contains("media cache") { return "Adobe Media Cache" }
+        if p.contains("captureone") || p.contains("capture one") { return "Capture One" }
+        if p.hasSuffix("/cacheclip") { return "DaVinci Resolve" }
+        if p.contains(".fcpbundle/") { return "Final Cut Pro" }
+        if p.hasSuffix("/com.apple.safari") { return "Safari" }
+        if p.hasSuffix("/xcode/deriveddata") { return "Xcode · DerivedData" }
+        return cacheName
+    }
     var cacheName: String {
         if name == "Caches", let id = path.components(separatedBy: "/Data/Library/").first, id != path {
             return (id as NSString).lastPathComponent
@@ -124,25 +165,35 @@ extension DiskEntry: Identifiable {
 }
 
 func human(_ value: Int64, compact: Bool = false) -> String {
-    let units = ["Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ"]
+    let units = tr("Б КБ МБ ГБ ТБ ПБ","B KB MB GB TB PB").components(separatedBy: " ")
     var n = Double(max(0, value))
     var i = 0
     while n >= 1000 && i < units.count - 1 { n /= 1000; i += 1 }
-    let digits = (i == 0 || (compact && n >= 10) || n >= 100) ? 0 : (n < 10 && !compact ? 2 : 1)
+    let digits = (i == 0 || (compact && n >= 10) || n >= 1000) ? 0 : (n < 10 && !compact ? 2 : 1)
     let factor = pow(10.0, Double(digits))
     n = (n * factor).rounded() / factor
     if n >= 1000 && i < units.count - 1 { n /= 1000; i += 1 }
-    let number = n.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(n)) : String(n).replacingOccurrences(of: ".", with: ",")
+    let number = n.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(n)) : String(n).replacingOccurrences(of: ".", with: tr(",", "."))
     return number + " " + units[i]
 }
 
-func grouped(_ n: Int) -> String { n.formatted(.number.locale(Locale(identifier: "ru_RU"))) }
+func grouped(_ n: Int) -> String { n.formatted(.number.locale(Locale(identifier: tr("ru_RU", "en_US")))) }
+func fileCountLabel(_ n: Int) -> String {
+    let ru: String
+    switch (n % 100, n % 10) {
+    case (11...14, _): ru = "файлов"
+    case (_, 1): ru = "файл"
+    case (_, 2...4): ru = "файла"
+    default: ru = "файлов"
+    }
+    return grouped(n) + " " + tr(ru, n == 1 ? "file" : "files")
+}
 
 func prettyTime(_ interval: TimeInterval) -> String {
-    if interval < 1 { return "< 1 с" }
+    if interval < 1 { return tr("< 1 с", "< 1 s") }
     let t = Int(interval)
-    if t >= 60 { return "\(t / 60) мин \(t % 60) с" }
-    return "\(t) с"
+    if t >= 60 { return tr("\(t / 60) мин \(t % 60) с", "\(t / 60) m \(t % 60) s") }
+    return tr("\(t) с", "\(t) s")
 }
 
 struct Snapshot: Sendable {
@@ -163,12 +214,39 @@ func sortedEntries(_ items: [DiskEntry], order: Order = .size) -> [DiskEntry] {
             if a.bytes != b.bytes { return a.bytes > b.bytes }
             return a.path < b.path
         }
-        return a.path.localizedStandardCompare(b.path) == .orderedAscending
+        let comparison = a.name.localizedStandardCompare(b.name)
+        return comparison == .orderedSame ? a.path < b.path : comparison == .orderedAscending
     }
 }
 
 @MainActor
 final class JSpaceModel: ObservableObject {
+    @Published var theme: AppTheme {
+        didSet { defaults.set(theme.rawValue, forKey: "appearance") }
+    }
+    @Published var language: AppLanguage {
+        didSet { defaults.set(language.rawValue, forKey: "interfaceLanguage"); useLanguage(language) }
+    }
+    @Published var showStart = true
+    @Published private(set) var history = [HistoryEntry]()
+    @Published private(set) var diskInfo: DiskInfo?
+    @Published var period = 7
+    private let historyStore: ScanHistory
+    var periodHistory: [HistoryEntry] {
+        let start = Calendar.current.date(byAdding: .day, value: 1-period, to: Calendar.current.startOfDay(for: Date())) ?? .distantPast
+        return history.filter { $0.date >= start }
+    }
+    func clearHistory() {
+        guard let selected, !selected.isFolder else { return }
+        historyStore.clear(for: selected)
+        history = []
+    }
+    func refreshDiskInfo() async {
+        guard let target = selected, !target.isFolder else { diskInfo = nil; return }
+        let info = await DiskInfo.fetch(for: target)
+        guard !Task.isCancelled, target.volumeID == selected?.volumeID, target.path == selectedPath else { return }
+        diskInfo = info
+    }
     @Published private(set) var drives = Target.list()
     @Published private(set) var folders = [Target]()
     @Published private(set) var selectedPath = "/"
@@ -188,7 +266,15 @@ final class JSpaceModel: ObservableObject {
     @Published var message: String?
     @Published var sheet: DetailSheet?
     @Published var notice: String?
-    @Published var kind: FileKind? { didSet { if kind != oldValue { updateRows() } } }
+    @Published var kind: FileKind? {
+        didSet {
+            if kind != oldValue, tab == .largest {
+                if let kind { raw = snapshot?.scan.largestByKind[kind] ?? [] }
+                else { raw = snapshot?.scan.largest ?? [] }
+                updateRows()
+            }
+        }
+    }
 
     @Published private(set) var measuring = false
     @Published private(set) var liveSpeed: SpeedResult?
@@ -209,10 +295,20 @@ final class JSpaceModel: ObservableObject {
     var canGoUp: Bool { tab == .folders && location != selectedPath }
     var cacheSize: Int64 { snapshot?.cacheSize ?? 0 }
     var sourceCount: Int { raw.count }
+    var sourceBytes: Int64 { raw.reduce(0) { $0 + $1.bytes } }
 
-    init(defaults: UserDefaults = .standard) {
+    private let presentInFinder: (URL) -> Void
+    init(defaults: UserDefaults = .standard, presentInFinder: ((URL) -> Void)? = nil) {
+        self.presentInFinder = presentInFinder ?? { url in
+            if url.path == "/" { NSWorkspace.shared.open(url) }
+            else { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        }
         self.defaults = defaults
+        historyStore = ScanHistory(defaults: defaults)
+        theme = AppTheme(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .automatic
+        language = AppLanguage(rawValue: defaults.string(forKey: "interfaceLanguage") ?? "") ?? .automatic
         checkSpeed = defaults.object(forKey: "checkSpeed") as? Bool ?? true
+        useLanguage(language)
         let center = NSWorkspace.shared.notificationCenter
         for event in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
             mountObservers.append(center.addObserver(forName: event, object: nil, queue: .main) { [weak self] _ in
@@ -220,6 +316,7 @@ final class JSpaceModel: ObservableObject {
             })
         }
         if selected == nil, let first = drives.first { selectedPath = first.path }
+        if let selected { history = historyStore.entries(for: selected) }
     }
 
     func offerAccess() {
@@ -235,7 +332,7 @@ final class JSpaceModel: ObservableObject {
         let pane = allFiles ? "Privacy_AllFiles" : "Privacy_FilesAndFolders"
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?" + pane),
               NSWorkspace.shared.open(url) else {
-            message = "Открой «Системные настройки» → «Конфиденциальность и безопасность» и выбери настройки доступа."
+            message = tr("Открой «Системные настройки» → «Конфиденциальность и безопасность» и выбери настройки доступа.", "Open System Settings → Privacy & Security to change access.")
             return
         }
         // macOS may require an immediate relaunch when the user grants access.
@@ -256,7 +353,7 @@ final class JSpaceModel: ObservableObject {
             scanID = UUID()
             endScan()
             select(drives.first?.path ?? "/", force: true)
-            toast("Диск или папка больше недоступны")
+            toast(tr("Диск или папка больше недоступны", "Drive or folder is no longer available"))
         }
     }
 
@@ -264,6 +361,8 @@ final class JSpaceModel: ObservableObject {
         guard !running, force || path != selectedPath else { return }
         selectedPath = path
         snapshot = recent[path]
+        diskInfo = nil
+        history = selected.map { historyStore.entries(for: $0) } ?? []
         location = path
         change(.overview)
     }
@@ -276,8 +375,8 @@ final class JSpaceModel: ObservableObject {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = false
-        panel.prompt = "Сканировать"
-        panel.message = "Выбери папку для анализа"
+        panel.prompt = tr("Сканировать", "Scan")
+        panel.message = tr("Выбери папку для анализа", "Choose a folder to scan")
         panel.begin { [weak self] response in
             if response == .OK, let url = panel.url { self?.addFolder(url) }
         }
@@ -289,7 +388,7 @@ final class JSpaceModel: ObservableObject {
         var directory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: real.path, isDirectory: &directory), directory.boolValue,
               let item = Target.make(real, folder: true) else {
-            message = "Не удалось открыть выбранную папку. Проверь доступ к ней."
+            message = tr("Не удалось открыть выбранную папку. Проверь доступ к ней.", "Could not open the selected folder. Check access permissions.")
             return
         }
         if !drives.contains(where: { $0.path == item.path }) {
@@ -310,7 +409,7 @@ final class JSpaceModel: ObservableObject {
     func startScan(_ destination: Tab? = nil) {
         guard !running, sheet == nil, let target = selected else { return }
         let path = target.path
-        let requested = destination ?? tab
+        let requested = destination ?? (showStart ? .overview : tab)
         let lastLocation = location
         let worker = DiskScanner()
         scanner = worker
@@ -351,11 +450,15 @@ final class JSpaceModel: ObservableObject {
                                     elapsed: ProcessInfo.processInfo.systemUptime - started, finished: Date(), volumeID: target.volumeID)
                 }.value
                 guard let self, self.scanID == id else { return }
-                if self.cancelling { self.endScan(); self.toast("Сканирование остановлено"); return }
+                if self.cancelling { self.endScan(); self.toast(tr("Сканирование остановлено", "Scan stopped")); return }
                 self.endScan()
                 self.refreshTargets()
                 guard self.selectedPath == path, self.selected?.volumeID == target.volumeID else { return }
                 self.snapshot = snap
+                if let current = self.selected, !current.isFolder {
+                    self.historyStore.record(target: current, snapshot: snap)
+                    self.history = self.historyStore.entries(for: current)
+                }
                 self.recent[path] = snap
                 if self.recent.count > 2, let oldest = self.recent.min(by: { $0.value.finished < $1.value.finished })?.key {
                     self.recent.removeValue(forKey: oldest)
@@ -368,8 +471,8 @@ final class JSpaceModel: ObservableObject {
                 guard let self, self.scanID == id else { return }
                 let cancelled = self.cancelling || error is CancellationError
                 self.endScan()
-                if cancelled { self.toast("Сканирование остановлено") }
-                else { self.message = "Не удалось проверить \(target.name). \(error.localizedDescription)" }
+                if cancelled { self.toast(tr("Сканирование остановлено", "Scan stopped")) }
+                else { self.message = tr("Не удалось проверить \(target.name). \(error.localizedDescription)", "Could not scan \(target.name). \(error.localizedDescription)") }
             }
         }
     }
@@ -383,10 +486,15 @@ final class JSpaceModel: ObservableObject {
     }
     func stop() { if running { cancelling = true; scanner?.cancel() } }
 
+    func navigate(_ destination: Tab) {
+        if snapshot == nil { startScan(destination) } else { change(destination) }
+    }
+
     func change(_ new: Tab) {
         guard !running else { return }
         listingID = UUID()
         folderLoading = false
+        showStart = snapshot == nil
         tab = new
         previousTab = nil
         location = selectedPath
@@ -408,6 +516,7 @@ final class JSpaceModel: ObservableObject {
     func openFolder(_ path: String) {
         guard let snapshot, !running else { return }
         if tab != .folders { previousTab = tab }
+        showStart = false
         tab = .folders
         raw = []
         resetFilter()
@@ -453,12 +562,19 @@ final class JSpaceModel: ObservableObject {
             let filtered = await Task.detached(priority: .userInitiated) {
                 let matches = source.filter { item in
                     if let category, category != item.kind { return false }
-                    if !term.isEmpty && !(mode == .folders ? item.name : item.path).localizedCaseInsensitiveContains(term) { return false }
+                    if !term.isEmpty && !(mode == .folders ? item.name : item.path).localizedCaseInsensitiveContains(term)
+                        && !(mode == .caches && item.cacheTitle.localizedCaseInsensitiveContains(term)) { return false }
                     switch filter {
                     case .all: return true
                     case .system: return item.systemCache
                     case .user: return !item.systemCache
                     case .creative: return item.creativeCache
+                    }
+                }
+                if mode == .caches && sort == .name {
+                    return matches.sorted { a,b in
+                        let comparison = a.cacheTitle.localizedStandardCompare(b.cacheTitle)
+                        return comparison == .orderedSame ? a.path < b.path : comparison == .orderedAscending
                     }
                 }
                 return sort == .size ? matches : sortedEntries(matches, order: sort)
@@ -470,18 +586,17 @@ final class JSpaceModel: ObservableObject {
 
     func reveal(_ path: String) {
         guard FileManager.default.fileExists(atPath: path) else {
-            message = "Объект больше не найден. Возможно, он был перемещён. Запусти сканирование снова."
+            message = tr("Объект больше не найден. Возможно, он был перемещён. Запусти сканирование снова.", "Item not found. It may have moved. Scan again.")
             return
         }
-        if path == "/" { NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true)) }
-        else { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+        presentInFinder(URL(fileURLWithPath: path))
     }
 
     func copy(_ path: String) {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(path, forType: .string)
-        toast("Путь скопирован")
+        toast(tr("Путь скопирован", "Path copied"))
     }
 
     func toast(_ text: String) {

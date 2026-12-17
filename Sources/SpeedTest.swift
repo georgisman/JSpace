@@ -6,6 +6,32 @@ struct SpeedResult: Sendable {
     let writeMBps: Double?
     let note: String?
 
+    // Snapshots may outlive the selected interface language.
+    var localizedNote: String? {
+        guard let note else { return nil }
+        let english: String
+        let cleanupPrefix = "Не удалось убрать пустой файл "
+        switch note {
+        case "Замер остановлен": english = "Speed test stopped"
+        case "Диск недоступен или отключён": english = "Disk unavailable or disconnected"
+        case "Нет доступа для записи тестового файла": english = "No permission to write the test file"
+        case "Замер доступен при проверке диска целиком": english = "Speed tests require a full disk scan"
+        case "Замер доступен только на локальном диске": english = "Speed tests require a local disk"
+        case "Диск доступен только для чтения": english = "This disk is read-only"
+        case "Для замера нужно хотя бы 2 ГБ свободного места": english = "The test needs at least 2 GB of free space"
+        case "Диск не поддерживает замер без файлового кэша": english = "This disk does not support uncached tests"
+        case "Замер занял больше 15 секунд": english = "The test exceeded 15 seconds"
+        case "Ошибка тестовой записи": english = "Test write failed"
+        case "Ошибка тестового чтения": english = "Test read failed"
+        case "Не удалось подтвердить запись": english = "Could not flush the test data to disk"
+        case "Недостаточно данных для замера": english = "Insufficient data for a speed test"
+        case _ where note.hasPrefix(cleanupPrefix):
+            english = "Could not remove the empty file " + note.dropFirst(cleanupPrefix.count)
+        default: return note
+        }
+        return tr(note, english)
+    }
+
     fileprivate static func skipped(_ message: String) -> Self {
         Self(readMBps: nil, writeMBps: nil, note: message)
     }

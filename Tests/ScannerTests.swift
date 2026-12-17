@@ -96,6 +96,13 @@ struct ScannerTests {
         defer { try? fm.removeItem(at: base) }
         try testTree(directory(base, "Tree"))
         try testHardLinks(directory(base, "Links"))
+        let mixed = try directory(base, "Mixed")
+        for i in 0...1001 { _ = try write(mixed.appendingPathComponent("movie-\(i).mov"), kib: 20) }
+        _ = try write(mixed.appendingPathComponent("tiny.arw"), kib: 3)
+        let many = try scan(mixed)
+        try check(many.largest.count == 1000 && many.largestByKind[.video]?.count == 1000, "Bounded file lists")
+        try check(many.largestByKind[.photo]?.count == 1, "Rare category missing in large library")
+        print("PASS  separate top 1000 by file type")
         let empty = try scan(directory(base, "Empty"))
         try check(empty.root.bytes == 0 && empty.root.fileCount == 0 &&
                   empty.caches.isEmpty && empty.largest.isEmpty, "Empty scan")

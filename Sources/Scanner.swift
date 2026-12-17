@@ -65,6 +65,7 @@ final class ScanResult: @unchecked Sendable {
     let root: DiskEntry
     let categories: [FileKind:Int64]
     let largest: [DiskEntry]
+    let largestByKind: [FileKind:[DiskEntry]]
     let caches: [DiskEntry]
     let skippedCount: Int
     let skippedPaths: [String]
@@ -75,7 +76,8 @@ final class ScanResult: @unchecked Sendable {
     fileprivate init(_ state: WalkState) {
         root = state.dirs[0].entry()
         categories = state.categories
-        largest = state.largest.sorted { $0.bytes > $1.bytes }
+        largestByKind = state.heaps.mapValues { $0.largest.sorted { $0.bytes > $1.bytes } }
+        largest = Array(largestByKind.values.flatMap { $0 }.sorted { $0.bytes > $1.bytes }.prefix(1000))
         caches = state.caches.sorted { $0.bytes > $1.bytes }
         skippedCount = state.skipped
         skippedPaths = state.skips
@@ -104,6 +106,34 @@ final class ScanResult: @unchecked Sendable {
     }
 }
 
+// Retain the biggest files per category. A drive full of video should not
+// make its photos invisible when opening the photo segment in the chart.
+private final class LargestFiles {
+    var largest = [DiskEntry]()
+    func accepts(_ bytes: Int64) -> Bool { largest.count < 1000 || bytes > largest[0].bytes }
+    func addLargest(_ item: DiskEntry) {
+        if largest.count < 1000 {
+            var j = largest.count
+            largest.append(item)
+            while j > 0 && largest[(j-1)/2].bytes > item.bytes {
+                largest[j] = largest[(j-1)/2]
+                j = (j-1)/2
+            }
+            largest[j] = item
+        } else if item.bytes > largest[0].bytes {
+            var j = 0
+            while j * 2 + 1 < largest.count {
+                var child = j * 2 + 1
+                if child + 1 < largest.count && largest[child+1].bytes < largest[child].bytes { child += 1 }
+                if largest[child].bytes >= item.bytes { break }
+                largest[j] = largest[child]
+                j = child
+            }
+            largest[j] = item
+        }
+    }
+}
+
 private final class WalkState {
     let volume: Int32
     let scanner: DiskScanner
@@ -111,7 +141,7 @@ private final class WalkState {
     var dirs = [Folder]()
     var lookup = [String:Int]()
     var links = [UInt64:String]()
-    var largest = [DiskEntry]()
+    let heaps = Dictionary(uniqueKeysWithValues: FileKind.allCases.map { ($0, LargestFiles()) })
     var categories = [FileKind:Int64]()
     var caches = [DiskEntry]()
     var skipped = 0
@@ -188,34 +218,14 @@ private final class WalkState {
         total += bytes
         localBytes += bytes
         localFiles += 1
-        if current.splitCache || largest.count < 1000 || bytes > largest[0].bytes {
+        let heap = heaps[kind]!
+        if current.splitCache || heap.accepts(bytes) {
             let row = DiskEntry(path: appendName(current.path, String(cString: name)),
                                 isDirectory: false, bytes: bytes, fileCount: 1, kind: kind)
             if current.splitCache { caches.append(row) }
-            addLargest(row)
+            heap.addLargest(row)
         }
         return 1
-    }
-    func addLargest(_ item: DiskEntry) {
-        if largest.count < 1000 {
-            var j = largest.count
-            largest.append(item)
-            while j > 0 && largest[(j-1)/2].bytes > item.bytes {
-                largest[j] = largest[(j-1)/2]
-                j = (j-1)/2
-            }
-            largest[j] = item
-        } else if item.bytes > largest[0].bytes {
-            var j = 0
-            while j * 2 + 1 < largest.count {
-                var child = j * 2 + 1
-                if child + 1 < largest.count && largest[child+1].bytes < largest[child].bytes { child += 1 }
-                if largest[child].bytes >= item.bytes { break }
-                largest[j] = largest[child]
-                j = child
-            }
-            largest[j] = item
-        }
     }
     func run() throws -> ScanResult {
         // Parents always precede their children. Enumerate once, then add

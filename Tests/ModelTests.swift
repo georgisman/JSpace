@@ -16,12 +16,25 @@ struct ModelTests {
         let key = "test." + UUID().uuidString
         let preferences = UserDefaults(suiteName: key)!
         defer { preferences.removePersistentDomain(forName: key) }
-        let model = JSpaceModel(defaults: preferences)
+        var requests: [URL] = []
+        let model = JSpaceModel(defaults: preferences, presentInFinder: { requests.append($0) })
+        model.language = .en
+        model.theme = .light
+        precondition(human(45_200_000_000) == "45.2 GB" && Tab.caches.title == "App caches")
+        precondition(fileCountLabel(1) == "1 file" && fileCountLabel(21) == "21 files")
         model.offerAccess()
         precondition(model.sheet == .access && model.checkSpeed)
         model.checkSpeed = false
         model.closeAccess()
         let nextLaunch = JSpaceModel(defaults: preferences)
+        precondition(nextLaunch.language == .en && nextLaunch.theme == .light)
+        model.language = .ru
+        precondition(human(45_200_000_000) == "45,2 ГБ" && Tab.caches.title == "Кэши приложений")
+        for (n, expected) in [(0, "файлов"), (1, "файл"), (3, "файла"), (11, "файлов"),
+                              (14, "файлов"), (21, "файл"), (24, "файла"), (113, "файлов")] {
+            precondition(fileCountLabel(n) == "\(n) \(expected)")
+        }
+        print("PASS  file count grammar in Russian and English")
         nextLaunch.offerAccess()
         precondition(nextLaunch.sheet == nil && !nextLaunch.checkSpeed)
         model.checkSpeed = true
@@ -61,6 +74,13 @@ struct ModelTests {
         model.kind = .photo
         try await waitFor { model.rows.count == 1 }
         precondition(model.rows[0].name == "Frame.ARW")
+        model.open(model.rows[0])
+        model.reveal(snap.caches[0].path)
+        model.reveal("/")
+        model.reveal(root.appendingPathComponent("does-not-exist").path)
+        precondition(requests.map(\.path) == [model.rows[0].path, snap.caches[0].path, "/"] && model.message != nil)
+        model.message = nil
+        print("PASS  appearance, languages, Finder handoff for files, folders and startup disk, missing path")
         model.change(.folders)
         precondition(!model.canGoUp && model.rows.count == 3)
         let selected = model.selectedPath

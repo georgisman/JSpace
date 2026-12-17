@@ -5,31 +5,44 @@ extension Color {
     init(_ hex: UInt32) {
         self.init(.sRGB, red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
     }
-    static let canvas = Color(0x0C1313)
-    static let rail = Color(0x111B1C)
-    static let tile = Color(0x162122)
-    static let secondaryTile = Color(0x1F3030)
-    static let ink = Color(0xEFF8F5)
-    static let dim = Color(0xA6BDB9)
-    static let quiet = Color(0x89A5A2)
-    static let line = Color.white.opacity(0.083)
-    static let aqua = Color(0x85CED1)
-    static let lagoon = Color(0x56D1C1)
-    static let seafoam = Color(0xA9E9DE)
-    static let apricot = Color(0xEFB989)
-    static let mint = Color(0xBAD58F)
+    static func pair(_ dark: UInt32, _ light: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let hex = appearance.bestMatch(from: [.darkAqua,.aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat((hex >> 16) & 255)/255, green: CGFloat((hex >> 8) & 255)/255, blue: CGFloat(hex & 255)/255, alpha: 1)
+        })
+    }
+    static let canvas = pair(0x101216,0xF7F8FA)
+    static let rail = pair(0x191C21,0xECEFF2)
+    static let tile = pair(0x1A1D22,0xFFFFFF)
+    static let secondaryTile = pair(0x21252C,0xFFFFFF)
+    static let hoverFill = pair(0x292E36,0xE2E7EB)
+    static let track = pair(0x353A42,0xDCE1E7)
+    static let ink = pair(0xF6F7FA,0x161D26)
+    static let dim = pair(0xA3AAB6,0x586472)
+    static let quiet = pair(0x919AA7,0x636F7C)
+    static let line = pair(0xDEE7FF,0x152635).opacity(0.10)
+    static let aqua = pair(0x91DFE0,0x11777F)
+    static let accentFill = pair(0x8BDBDB,0x83D6D7)
+    static let lagoon = pair(0x88D9D9,0x58B7BC)
+    static let seafoam = pair(0x969EEE,0x777FCF)
+    static let apricot = pair(0xEDB585,0xAE5B1D)
+    static let mint = pair(0x82D8B2,0x187350)
+    static let selection = pair(0x253437,0xD1E9E9)
+    static let activeTile = pair(0x262B32,0xFFFFFF)
+    static let segment = pair(0x101216,0xE0E5EA)
+    static let thumb = pair(0x363B44,0xFFFFFF)
 }
 
 extension FileKind {
     var title: String {
         switch self {
-        case .photo: return "Фото и RAW"
-        case .video: return "Видео"
-        case .audio: return "Аудио"
-        case .documents: return "Документы"
-        case .apps: return "Приложения"
-        case .archives: return "Архивы и образы"
-        case .other: return "Остальное"
+        case .photo: return tr("Фото и RAW", "Photos & RAW")
+        case .video: return tr("Видео", "Video")
+        case .audio: return tr("Аудио", "Audio")
+        case .documents: return tr("Документы", "Documents")
+        case .apps: return tr("Приложения", "Apps")
+        case .archives: return tr("Архивы и образы", "Archives & images")
+        case .other: return tr("Остальное", "Other")
         }
     }
     var tint: Color {
@@ -37,10 +50,10 @@ extension FileKind {
         case .photo: return .lagoon
         case .video: return .seafoam
         case .audio: return .mint
-        case .documents: return .apricot
-        case .apps: return Color(0x43A3AC)
-        case .archives: return Color(0xDB938D)
-        case .other: return Color(0x7B9595)
+        case .documents: return .pair(0xA6C4EE,0x739ED3)
+        case .apps: return Color.pair(0xEDB585,0xD99358)
+        case .archives: return Color.pair(0xC49DDD,0xB48AD0)
+        case .other: return Color.pair(0x768699,0x94A0AC)
         }
     }
     var icon: String {
@@ -73,9 +86,9 @@ struct Press: ButtonStyle {
                 .font(.system(size: small ? 12 : 13, weight: .semibold))
                 .foregroundStyle(primary ? Color(0x082120) : .ink)
                 .padding(.horizontal, small ? 11 : 15)
-                .frame(height: small ? 29 : 36)
-                .background(primary ? Color.aqua : .secondaryTile, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(.white.opacity(primary ? 0.1 : 0.065)))
+                .frame(height: small ? 29 : 38)
+                .background(primary ? Color.accentFill : .secondaryTile, in: RoundedRectangle(cornerRadius: 11))
+                .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.line))
                 .brightness(hover && enabled ? 0.05 : 0)
                 .opacity(!enabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
                 .contentShape(Rectangle()).onHover { hover = $0 }
@@ -92,8 +105,8 @@ struct ToolButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 14, weight: .medium))
-                .foregroundStyle(hovered ? .white : color).frame(width: 29, height: 29)
-                .background(hovered ? Color.white.opacity(0.095) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                .foregroundStyle(hovered ? Color.ink : color).frame(width: 29, height: 29)
+                .background(hovered ? Color.hoverFill : .clear, in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hovered = $0 }.help(hint).accessibilityLabel(hint)
     }
@@ -131,7 +144,7 @@ struct FillBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.09))
+                Capsule().fill(Color.track)
                 Capsule().fill(tint).frame(width: min(1, max(ratio, 0)) * geo.size.width)
             }
         }.frame(height: height)
@@ -157,7 +170,7 @@ struct FinderButton: View {
     @EnvironmentObject var model: JSpaceModel
     let path: String
     var body: some View {
-        ToolButton(symbol: "arrow.up.forward.square", hint: "Показать в Finder", color: .aqua) { model.reveal(path) }
+        ToolButton(symbol: "arrow.up.forward.square", hint: tr("Показать в Finder", "Show in Finder"), color: .aqua) { model.reveal(path) }
     }
 }
 
@@ -166,11 +179,32 @@ struct EntryMenu: View {
     @EnvironmentObject var model: JSpaceModel
     var body: some View {
         if item.isDirectory {
-            Button("Открыть в JSpace") { model.openFolder(item.path) }
+            Button(tr("Открыть в JSpace", "Open in JSpace")) { model.openFolder(item.path) }
         } else if model.tab != .folders {
-            Button("К папке в JSpace") { model.openFolder(item.parent) }
+            Button(tr("К папке в JSpace", "Go to parent folder")) { model.openFolder(item.parent) }
         }
-        Button("Показать в Finder") { model.reveal(item.path) }
-        Button("Скопировать путь") { model.copy(item.path) }
+        Button(tr("Показать в Finder", "Show in Finder")) { model.reveal(item.path) }
+        Button(tr("Скопировать путь", "Copy path")) { model.copy(item.path) }
+    }
+}
+
+struct SwitchStrip<Key: Hashable, Content: View>: View {
+    let choices: [Key]
+    @Binding var choice: Key
+    var stretch = false
+    @ViewBuilder let item: (Key) -> Content
+    var body: some View {
+        HStack(spacing: 1) {
+            ForEach(choices, id: \.self) { value in
+                Button { choice = value } label: {
+                    item(value).font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(choice == value ? Color.ink : .dim)
+                        .padding(.horizontal, 10).frame(maxWidth: stretch ? .infinity : nil)
+                        .frame(height: stretch ? 28 : 26)
+                        .background(value == choice ? Color.thumb : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }.padding(3).background(Color.segment, in: RoundedRectangle(cornerRadius: 10))
     }
 }

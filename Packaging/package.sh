@@ -20,8 +20,8 @@ if [[ "$identifier" != "studio.nesmeyanov.JSpace" || "$binary" != "JSpace" ]]; t
     echo "Unexpected bundle identifier or executable: $identifier / $binary" >&2
     exit 65
 fi
-version="0.1.0"
-filename="JSpace-${version}-alpha.1.pkg"
+version="$(plutil -extract CFBundleShortVersionString raw -o - "$plist")"
+filename="JSpace-${version}-beta.1.pkg"
 codesign --verify --deep --strict "$app"
 case "$(lipo -archs "$app/Contents/MacOS/$binary")" in
     arm64) arch="arm64" ;;

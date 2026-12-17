@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct Breakdown: View {
+    @EnvironmentObject var model: JSpaceModel
+    private func view(_ k: FileKind) { model.change(.largest); model.kind = k }
     let snap: Snapshot
     @State private var hovered: FileKind?
     private var kinds: [FileKind] {
@@ -14,23 +16,25 @@ struct Breakdown: View {
         return (start + gap, min(1, start + part(k) - gap))
     }
     private func legend(_ k: FileKind, available: CGFloat) -> some View {
-        let rowHeight: CGFloat = min(29, max(19, available / CGFloat(max(1, kinds.count))))
+        let rowHeight: CGFloat = min(34, max(19, available / CGFloat(max(1, kinds.count))))
         let percent = String(Int((part(k) * 100).rounded()))
         let tooltip = k.title + " · " + human(amount(k)) + " · " + percent + "%"
         return HStack(spacing: 6) {
             LabelDot(color: k.tint)
             Text(k.title).foregroundStyle(hovered == k ? Color.ink : Color.dim)
             Spacer(minLength: 3)
-            Text(human(amount(k), compact: true)).monospacedDigit().fontWeight(.medium)
-        }.font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.78)
+            Text(human(amount(k))).monospacedDigit().fontWeight(.medium)
+        }.font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.78)
             .frame(height: rowHeight).contentShape(Rectangle())
             .onHover { hovered = $0 ? k : nil }
             .help(tooltip)
+            .onTapGesture { view(k) }
+            .accessibilityAddTraits(.isButton).accessibilityAction { view(k) }
     }
     var body: some View {
         GeometryReader { geo in
-            let side = min(geo.size.width * 0.445, geo.size.height, 215)
-            let line = side * 0.10
+            let side = min(geo.size.width * 0.47, geo.size.height, 260)
+            let line = side * 0.144
             HStack(spacing: 17) {
                 ZStack {
                     Circle().stroke(Color.line, lineWidth: line)
@@ -42,13 +46,15 @@ struct Breakdown: View {
                     }
                     VStack(spacing: 5) {
                         Text(human(hovered.map(amount) ?? snap.scan.root.bytes, compact: true))
-                            .font(.system(size: min(23, side * 0.14), weight: .semibold)).tracking(-0.55)
+                            .font(.system(size: min(30, side * 0.14), weight: .semibold)).tracking(-0.55)
                             .lineLimit(1).minimumScaleFactor(0.75)
-                        Text(hovered?.title ?? "Найдено").font(.system(size: 11.5)).foregroundStyle(Color.dim)
+                        Text(hovered?.title ?? tr("Найдено","Scanned")).font(.system(size: 11.5)).foregroundStyle(Color.dim)
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }.frame(width: side * 0.70)
                 }.frame(width: max(1, side - line - 5), height: max(1, side - line - 5))
                     .frame(width: side, height: side)
+                    .contentShape(Circle())
+                    .onTapGesture { if let hovered { view(hovered) } }
                     .onContinuousHover { phase in
                         switch phase {
                         case .active(let p):
@@ -64,7 +70,7 @@ struct Breakdown: View {
                     ForEach(kinds, id: \.self) { k in
                         legend(k, available: geo.size.height)
                     }
-                    if kinds.isEmpty { Text("Нет данных").font(.system(size: 12)).foregroundStyle(Color.dim) }
+                    if kinds.isEmpty { Text(tr("Нет данных","No data")).font(.system(size: 12)).foregroundStyle(Color.dim) }
                 }.frame(maxWidth: .infinity)
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -76,9 +82,9 @@ private struct Region: Identifiable {
     let entry: DiskEntry?
     let bytes: Int64
     var bounds: CGRect = .zero
-    var title: String { entry?.name ?? "Остальное" }
+    var title: String { entry?.name ?? tr("Остальное","Other") }
     var tint: Color {
-        let colors: [Color] = [.aqua, .lagoon, .seafoam, .mint, .apricot, Color(0xED9583), Color(0xA1AB9D), Color(0x9CC8AA)]
+        let colors: [Color] = [.lagoon, .seafoam, .apricot, .mint, FileKind.archives.tint, Color(0xED9583), Color(0xA1AB9D), Color(0x9CC8AA)]
         return entry == nil ? .quiet : colors[id % colors.count]
     }
 }
@@ -120,7 +126,7 @@ struct FolderMap: View {
             let pieces = regions(geo.size)
             ZStack(alignment: .topLeading) {
                 if pieces.isEmpty {
-                    Text("Нет занятых блоков").font(.system(size: 13)).foregroundStyle(Color.dim)
+                    Text(tr("Нет занятых блоков","No allocated blocks")).font(.system(size: 13)).foregroundStyle(Color.dim)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 ForEach(pieces) { region in
@@ -157,12 +163,12 @@ private struct MapTile: View {
                                 .truncationMode(.middle).lineLimit(1)
                         }
                         Text(human(region.bytes, compact: true)).font(.system(size: roomy ? 13 : 10.5, weight: .medium))
-                            .foregroundStyle(region.tint).lineLimit(1).minimumScaleFactor(0.7)
+                            .foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
                     }.padding(roomy ? 12 : 5)
                 }
             }.frame(width: w, height: h).clipped().contentShape(Rectangle())
         }.buttonStyle(.plain)
-            .help((region.entry?.shortPath ?? "Все объекты") + " • " + human(region.bytes))
+            .help((region.entry?.shortPath ?? tr("Все объекты","All items")) + " • " + human(region.bytes))
             .onHover { hovered = $0 }
             .contextMenu { if let entry = region.entry { EntryMenu(item: entry) } }
     }

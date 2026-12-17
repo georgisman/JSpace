@@ -11,10 +11,10 @@ flags=(-swift-version 5 -parse-as-library -target "$target" -O -whole-module-opt
 bundle="$temp/JSpace.app"
 mkdir -p "$bundle/Contents/"{MacOS,Resources}
 cp Info.plist "$bundle/Contents/"
-if [[ ! -s Resources/JSpace.icns ]]; then
+if [[ ! -s Resources/JSpace.icns || Design/icon.swift -nt Resources/JSpace.icns ]]; then
     bash Design/build-icon.sh
 fi
-cp Resources/JSpace.icns "$bundle/Contents/Resources/"
+cp -R Resources/JSpace.icns Resources/horizon-*.jpg Resources/*.lproj "$bundle/Contents/Resources/"
 xcrun clang -O3 -Wall -target "$target" -c Sources/Walk.c -o "$temp/Walk.o"
 xcrun swiftc -module-cache-path "${SWIFT_MODULE_CACHE_PATH:-$temp/cache}" "${flags[@]}" -import-objc-header Sources/Walk.h Sources/*.swift "$temp/Walk.o" -o "$bundle/Contents/MacOS/JSpace"
 plutil -lint "$bundle/Contents/Info.plist"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="1">
-    <title>JSpace Alpha</title>
+    <title>JSpace Beta</title>
     <welcome file="Welcome.html" mime-type="text/html"/>
     <conclusion file="Conclusion.html" mime-type="text/html"/>
     <options customize="never" require-scripts="false" hostArchitectures="@ARCH@"/>

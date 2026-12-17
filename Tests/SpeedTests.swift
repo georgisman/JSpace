@@ -30,6 +30,19 @@ struct SpeedTests {
         func skipped(_ result: SpeedResult) {
             precondition(result.note != nil && result.readMBps == nil && result.writeMBps == nil)
         }
+        let stopped = SpeedTest.run(volumePath: "/") { true }
+        let readOnly = SpeedResult(readMBps: nil, writeMBps: nil,
+                                   note: SpeedTest.skipReason(local: true, readOnly: true, freeBytes: 5e9))
+        let cleanup = SpeedResult(readMBps: nil, writeMBps: nil, note: "Не удалось убрать пустой файл .jspace-example")
+        useLanguage(.en)
+        precondition(stopped.localizedNote == "Speed test stopped" && stopped.note == "Замер остановлен")
+        precondition(readOnly.localizedNote == "This disk is read-only")
+        precondition(cleanup.localizedNote == "Could not remove the empty file .jspace-example")
+        useLanguage(.ru)
+        for saved in [stopped, readOnly, cleanup] {
+            precondition(saved.localizedNote == saved.note)
+        }
+        print("PASS  stored speed results follow the selected language and retain the original note")
         precondition(SpeedTest.skipReason(local: true, readOnly: false, freeBytes: 2e9) == nil)
         precondition(SpeedTest.skipReason(local: true, readOnly: false, freeBytes: 2e9 - 1) != nil)
         precondition(SpeedTest.skipReason(local: true, readOnly: true, freeBytes: 5e9) != nil)
@@ -58,7 +71,7 @@ struct SpeedTests {
         print("PASS  preflight, preparation, write and read cancellation, no residue")
         let result = SpeedTest.runFixture(directory: root.path) { false }
         guard let write = result.writeMBps, let read = result.readMBps,
-              write > 0, read > 0, write.isFinite, read.isFinite, result.note == nil else {
+              write > 0, read > 0, write.isFinite, read.isFinite, result.note == nil, result.localizedNote == nil else {
             fatalError(result.note ?? "Invalid speeds")
         }
         try checkClean()

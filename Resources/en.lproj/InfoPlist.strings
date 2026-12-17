@@ -1,0 +1,5 @@
+"NSDocumentsFolderUsageDescription" = "Include the size of files in Documents when scanning this drive.";
+"NSDesktopFolderUsageDescription" = "Include the size of files on the Desktop.";
+"NSDownloadsFolderUsageDescription" = "Measure the space used by downloads.";
+"NSRemovableVolumesUsageDescription" = "Measure files and folders on the selected removable drive.";
+"NSNetworkVolumesUsageDescription" = "Measure files and folders in the selected network location.";
