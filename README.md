@@ -2,7 +2,7 @@
 
 Native disk space analyzer for macOS · Анализатор дисков для macOS
 
-**macOS 14+ · 0.2.0-beta.1 · by Nesmeyanov**
+**Apple Silicon (arm64) · macOS 14+ · 0.3.0-beta.1 · by Nesmeyanov**
 
 [English](#english) · [Русский](#русский) · [Screenshots / Скриншоты](#screenshots)
 
@@ -12,16 +12,24 @@ Native disk space analyzer for macOS · Анализатор дисков для
 
 JSpace scans internal and external drives locally. Find large files, folders and app caches, track changes and reveal items in Finder.
 
-**Beta.** No public binary yet. The default build is signed ad hoc and lacks Apple notarization.
+**Local beta.** The default build uses an ad hoc signature. Use the [distribution checklist](Docs/Distribution.md) for a public release.
+
+### New in 0.3
+
+- **Uninstall apps (⌘6)** works without a disk scan. Review related items, quit the app and confirm a move to Trash. Check profiles, documents and preferences separately. Shared services and name-only matches require manual review. Restore items in Finder before emptying Trash.
+- **Controls and tips (⌘/)** explains buttons and warning markers. A missing warning never proves that an item is safe to remove.
+- **Insights** uses a small local Kohonen map to group sampled caches and large files by size and file count. It has no deletion permissions of its own.
+- **What’s new** appears once per upgrade. The app combines built-in notes with plain text for the installed tag from GitHub Releases when available. Installation remains manual.
+- Removal statistics are disabled in this build. [Optional collector and privacy notes](Service/README.md).
 
 ### Build and run
 
-Install Xcode Command Line Tools with Swift and the macOS 14 SDK or later. Run the tests and build the app from the repository root.
+Install Xcode with the macOS SDK and Python 3. Recent SwiftUI toolchains require the full Xcode installation. Run the tests and build the app from the repository root.
 
 ```sh
 bash Tests/test.sh
 bash build.sh
-bash Packaging/dmg.sh build/JSpace.app build/JSpace-0.2.0-beta.1.dmg
+bash Packaging/dmg.sh build/JSpace.app build/JSpace-0.3.0-beta.1.dmg
 open build/JSpace.app
 ```
 
@@ -50,22 +58,31 @@ JSpace checks [GitHub Releases](https://github.com/georgisman/JSpace/releases) o
 
 JSpace анализирует встроенный и внешние диски прямо на Mac. Найдите крупные файлы, папки и кэши приложений, сравните результаты сканирований и откройте нужный объект в Finder.
 
-**Бета-версия.** Публичной сборки пока нет. По умолчанию приложение получает подпись ad hoc без нотариального заверения Apple.
+**Локальная бета-версия.** Сборка по умолчанию подписана ad hoc. Для публикации нужна [подпись Developer ID и проверка Apple](Docs/Distribution.md).
+
+### Что нового в 0.3
+
+- **Удаление программ (⌘6)** открывается без сканирования диска. Закрой программу и проверь список. Кэши, журналы и состояние окон можно выбрать вместе с приложением. Данные, настройки, профили и контейнеры требуют отдельного выбора. До очистки Корзины объекты можно вернуть через Finder.
+- JSpace ищет приложения в /Applications и ~/Applications, включая один уровень вложенности. Проверяет стандартные пути в пользовательской Library по идентификатору программы. Для Chrome и VS Code есть дополнительные точные правила. Совпадения только по названию доступны для проверки в Finder. Общие контейнеры, системные службы, расширения ядра и драйверы в удаление не входят. Для программ со своим деинсталлятором следуй инструкции разработчика.
+- **Подсказки (⌘/)** объясняют кнопки и предупреждения. Метки опираются на путь. Отсутствие значка не гарантирует безопасность удаления.
+- **Анализ** после сканирования использует карту Кохонена 2 × 2. Она обучается на размерах и количестве файлов для выборки из 1 000 крупнейших кэшей и 1 000 крупных файлов. При малом числе примеров используется сортировка. Модель не принимает решений об удалении.
+- После обновления **«Что нового»** показывает встроенное описание и, когда доступны, заметки GitHub для установленной версии. Повторно открыть их можно в настройках.
+- Отправка статистики отключена. [Как устроен приёмник и какие данные он принимает](Service/README.md).
 
 ### Сборка и запуск
 
-Установите Xcode Command Line Tools со Swift и SDK macOS 14 или новее. Выполните команды из корня репозитория.
+Установите Xcode с SDK macOS и Python 3. Для макросов SwiftUI в новых версиях SDK нужен полный Xcode. Выполните команды из корня репозитория.
 
 ```sh
 bash Tests/test.sh
 bash build.sh
-bash Packaging/dmg.sh build/JSpace.app build/JSpace-0.2.0-beta.1.dmg
+bash Packaging/dmg.sh build/JSpace.app build/JSpace-0.3.0-beta.1.dmg
 open build/JSpace.app
 ```
 
 ### Первое сканирование
 
-1. При первом запуске можно оставить обычные права. Для проверки защищённых каталогов добавьте JSpace в **Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску**. Если macOS попросит, перезапустите приложение.
+1. При первом запуске нажмите **Начать** для работы с обычными правами. Для проверки защищённых каталогов добавьте JSpace в **Системные настройки → Конфиденциальность и безопасность → Полный доступ к диску**. Если macOS попросит, перезапустите приложение.
 2. Выберите диск и нажмите **Сканировать**. Для выбора отдельной папки нажмите **⌘O**. Отсортируйте папки по размеру или откройте **Кэши приложений**.
 3. Нажмите кнопку Finder рядом с файлом или папкой. При необходимости удалите его в Finder и обновите результаты сочетанием **⌘R**.
 
@@ -87,6 +104,8 @@ JSpace проверяет [GitHub Releases](https://github.com/georgisman/JSpace
 ## Screenshots
 
 ![Start screen / Стартовый экран](Docs/Home.jpg)
+
+![Uninstall apps / Удаление программ](Docs/Uninstall.jpg)
 
 ![Scan in progress / Сканирование диска](Docs/Flight.jpg)
 

@@ -18,7 +18,7 @@ struct JSpaceApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     model.refreshTargets()
                 }
-                .onAppear { model.offerAccess(); updates.start() }
+                .onAppear { model.presentLaunch(version: UpdateChecker.currentVersion); updates.start() }
         }
         .defaultSize(width: 1280, height: 824)
         .windowStyle(.hiddenTitleBar)
@@ -50,6 +50,8 @@ struct JSpaceApp: App {
                         .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
                         .disabled(model.running)
                 }
+                Button(tr("Удаление программ", "Uninstall apps")) { model.sheet = .uninstall }
+                    .keyboardShortcut("6").disabled(model.running || model.sheet != nil)
                 Button(tr("История", "History")) { model.sheet = .history }.keyboardShortcut("5")
                 Divider()
                 Button(tr("На уровень выше", "Enclosing Folder")) { model.up() }.keyboardShortcut(.upArrow, modifiers: [.command])
@@ -60,6 +62,9 @@ struct JSpaceApp: App {
                     .disabled(model.running)
             }
             CommandGroup(replacing: .help) {
+                Button(tr("Кнопки и подсказки","Controls and tips")) { model.sheet = .legend }.keyboardShortcut("/", modifiers: [.command])
+                Button(tr("Знакомство с JSpace","Welcome to JSpace")) { model.sheet = .welcome }
+                Button(tr("Что нового","What’s new")) { model.sheet = .changes }
                 Button(tr("Доступ к диску…","Disk Access…")) { model.sheet = .access }
                 Button(tr("Об анализе диска","How JSpace Works")) { model.sheet = .help }
             }

@@ -53,8 +53,9 @@ struct GitHubRelease: Decodable, Sendable {
     let tag: String
     let draft: Bool
     let prerelease: Bool
+    var body: String? = nil
     enum CodingKeys: String, CodingKey {
-        case tag = "tag_name", draft, prerelease
+        case tag = "tag_name", draft, prerelease, body
     }
 
     static func latest(in releases: [Self], for installed: ReleaseVersion) -> String? {
@@ -66,7 +67,7 @@ struct GitHubRelease: Decodable, Sendable {
         }.max { $0.1 < $1.1 }?.0
     }
 
-    // Only the release tag comes from the response. Ignore any embedded links
+    // Generate outbound links from validated tags. Ignore any embedded links
     // and asset URLs. The user must explicitly open the GitHub release page.
     static func page(for tag: String) -> URL? {
         guard ReleaseVersion(tag) != nil else { return nil }
@@ -98,11 +99,13 @@ struct GitHubRelease: Decodable, Sendable {
 
 @MainActor
 final class UpdateChecker: ObservableObject {
-    nonisolated static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "JSpaceVersion") as? String ?? "0.2.0-beta.1"
+    nonisolated static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "JSpaceVersion") as? String ?? "0.3.0-beta.1"
     enum Status { case idle, checking, current, noReleases, available, failed }
 
     @Published private(set) var status = Status.idle
     @Published private(set) var available: String?
+    @Published private(set) var installedNotes: String?
+    @Published private(set) var installedTag: String?
     @Published var automatic: Bool {
         didSet {
             guard automatic != oldValue else { return }
@@ -131,6 +134,11 @@ final class UpdateChecker: ObservableObject {
         self.defaults = defaults
         self.fetch = fetch
         automatic = defaults.object(forKey: "updates.automatic") as? Bool ?? true
+        if let tag = defaults.string(forKey: prefix + "installedTag"),
+           ReleaseVersion(tag) == ReleaseVersion(Self.currentVersion) {
+            installedTag = tag
+            installedNotes = defaults.string(forKey: prefix + "notes")
+        }
         if let tag = defaults.string(forKey: prefix + "newerTag"),
            let version = ReleaseVersion(tag), let installed = ReleaseVersion(Self.currentVersion),
            version > installed, installed.isPrerelease || !version.isPrerelease {
@@ -206,6 +214,13 @@ final class UpdateChecker: ObservableObject {
 
     private func apply(_ releases: [GitHubRelease]) {
         guard let installed = ReleaseVersion(Self.currentVersion) else { status = .failed; return }
+        if let release = releases.first(where: { !$0.draft && ReleaseVersion($0.tag) == installed }) {
+            installedTag = release.tag
+            let text = release.body?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            installedNotes = text.isEmpty ? nil : String(text.prefix(12_000))
+            defaults.set(installedTag, forKey: prefix + "installedTag")
+            defaults.set(installedNotes, forKey: prefix + "notes")
+        }
         let latest = GitHubRelease.latest(in: releases, for: installed)
         if let latest, let version = ReleaseVersion(latest), version > installed {
             availableTag = latest

@@ -22,8 +22,8 @@ struct ModelTests {
         model.theme = .light
         precondition(human(45_200_000_000) == "45.2 GB" && Tab.caches.title == "App caches")
         precondition(fileCountLabel(1) == "1 file" && fileCountLabel(21) == "21 files")
-        model.offerAccess()
-        precondition(model.sheet == .access && model.checkSpeed)
+        model.presentLaunch(version: "0.3.0-beta.1")
+        precondition(model.sheet == .welcome && model.checkSpeed)
         model.checkSpeed = false
         model.closeAccess()
         let nextLaunch = JSpaceModel(defaults: preferences)
@@ -35,8 +35,16 @@ struct ModelTests {
             precondition(fileCountLabel(n) == "\(n) \(expected)")
         }
         print("PASS  file count grammar in Russian and English")
-        nextLaunch.offerAccess()
+        nextLaunch.presentLaunch(version: "0.3.0-beta.1")
         precondition(nextLaunch.sheet == nil && !nextLaunch.checkSpeed)
+        nextLaunch.presentLaunch(version: "0.3.0-beta.2")
+        precondition(nextLaunch.sheet == .changes)
+        nextLaunch.sheet = nil
+        nextLaunch.presentLaunch(version: "0.2.0")
+        precondition(nextLaunch.sheet == nil)
+        preferences.removeObject(forKey: "lastPresentedVersion")
+        nextLaunch.presentLaunch(version: "0.3.0-beta.1")
+        precondition(nextLaunch.sheet == .changes)
         model.checkSpeed = true
         let sample = Target(path: "/", name: "Test", volumeID: "test", total: 995_000_000_000, free: 55_000_000_000,
                             format: "APFS", isFolder: false, inside: true)

@@ -8,6 +8,9 @@ struct SheetContent: View {
         Group {
             switch sheet {
             case .access: AccessPanel().interactiveDismissDisabled()
+            case .welcome, .changes, .legend: GuidePanel(page: sheet)
+            case .uninstall: UninstallPanel()
+            case .insights: InsightPanel()
             case .cosmos: CosmosPanel()
             case .speed: SpeedPanel()
             case .settings: OptionsPanel()
@@ -20,7 +23,7 @@ struct SheetContent: View {
     }
 }
 
-private struct SheetHeader: View {
+struct SheetHeader: View {
     let title: String
     @EnvironmentObject var model: JSpaceModel
     init(_ title: String) { self.title = title }
@@ -34,6 +37,7 @@ private struct SheetHeader: View {
 }
 
 private struct OptionsPanel: View {
+    @AppStorage(CleanupStatistics.consentKey) private var consent = ""
     @EnvironmentObject var model: JSpaceModel
     var body: some View {
         VStack(alignment:.leading,spacing:18) {
@@ -65,7 +69,25 @@ private struct OptionsPanel: View {
             }.buttonStyle(Press(small:true))
             Divider()
             UpdateSettingsView()
+            HStack(spacing: 17) {
+                Button(tr("Что нового","What’s new")) { model.sheet = .changes }
+                Button(tr("Кнопки и подсказки","Controls and tips")) { model.sheet = .legend }
+            }.buttonStyle(.plain).foregroundStyle(Color.aqua)
             Divider()
+            if let endpoint = CleanupStatistics.endpoint {
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle(tr("Делиться статистикой удаления", "Share removal statistics"),
+                           isOn: Binding(get: { consent == endpoint.absoluteString },
+                                         set: { consent = $0 ? endpoint.absoluteString : "" }))
+                        .toggleStyle(.switch).controlSize(.small)
+                    Text(tr("Сервис получит категорию программы и типы перемещённых объектов без имён файлов и путей. Сервер видит IP при подключении.",
+                            "Sends app family and item categories without file names or paths. The server sees your IP during the connection.") + " " + (endpoint.host ?? ""))
+                        .font(.caption).foregroundStyle(Color.dim).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Label(tr("Отправка статистики удаления отключена", "Removal reporting is disabled"),
+                      systemImage: "lock.shield").font(.caption).foregroundStyle(Color.dim)
+            }
             HStack {
                 Button(tr("Как это работает","How it works")) { model.sheet = .help }
                     .buttonStyle(.plain).foregroundStyle(Color.aqua)
@@ -82,7 +104,7 @@ private struct AboutPanel: View {
         VStack(spacing:10) {
             Image(nsImage:NSApp.applicationIconImage).resizable().frame(width:100,height:100)
             Text("JSpace").font(.system(size:29,weight:.bold)).tracking(-0.75)
-            Text("Beta 1   ·   0.2.0").font(.system(size:13,weight:.medium)).foregroundStyle(Color.aqua)
+            Text(UpdateChecker.currentVersion + "   ·   Apple Silicon").font(.system(size:13,weight:.medium)).foregroundStyle(Color.aqua)
             Text(tr("Автор — Георгий Несмеянов","Created by Georgii Nesmeyanov")).padding(.top,10)
             Link("GitHub  ↗",destination:URL(string:"https://github.com/georgisman/JSpace")!)
             Button(tr("Закрыть","Close")) { model.sheet = nil }.keyboardShortcut(.defaultAction)
@@ -100,7 +122,7 @@ struct AccessPanel: View {
                     .onDrag { NSItemProvider(object:Bundle.main.bundleURL as NSURL) }
                 VStack(alignment:.leading,spacing:4) {
                     Text(tr("Доступ к диску","Disk access")).font(.system(size:23,weight:.semibold)).tracking(-0.5)
-                    Text("JSpace   /   Beta 1").font(.system(size:12,weight:.medium)).foregroundStyle(Color.aqua)
+                    Text("JSpace   /   " + UpdateChecker.currentVersion).font(.system(size:12,weight:.medium)).foregroundStyle(Color.aqua)
                 }
                 Spacer()
                 Picker("",selection:$model.language) {

@@ -120,7 +120,7 @@ extension Order {
 }
 
 enum DetailSheet: String, Identifiable {
-    case help, skips, access, cosmos, speed, settings, history, disk, about
+    case help, skips, access, cosmos, speed, settings, history, disk, about, welcome, legend, changes, uninstall, insights
     var id: String { rawValue }
 }
 
@@ -319,8 +319,25 @@ final class JSpaceModel: ObservableObject {
         if let selected { history = historyStore.entries(for: selected) }
     }
 
-    func offerAccess() {
-        if !defaults.bool(forKey: "reviewedAccess") && !running { sheet = .access }
+    func presentLaunch(version: String) {
+        guard !running, sheet == nil, let current = ReleaseVersion(version) else { return }
+        let last = defaults.string(forKey: "lastPresentedVersion").flatMap(ReleaseVersion.init)
+        if let last {
+            guard last < current else { return }
+            sheet = .changes
+        } else {
+            // Previous releases recorded only whether the access panel was seen.
+            sheet = defaults.bool(forKey: "reviewedAccess") ? .changes : .welcome
+        }
+        defaults.set(version, forKey: "lastPresentedVersion")
+    }
+
+    func invalidateResults() {
+        recent.removeAll()
+        snapshot = nil
+        location = selectedPath
+        change(.overview)
+        refreshTargets()
     }
 
     func closeAccess() {

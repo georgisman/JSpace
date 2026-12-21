@@ -98,11 +98,13 @@ struct UpdateTests {
         try await waitUntilIdle(failing)
         precondition(failing.status == .failed)
         let current = UpdateChecker(defaults: preferences) {
-            [GitHubRelease(tag: UpdateChecker.currentVersion, draft: false, prerelease: true)]
+            [GitHubRelease(tag: "v" + UpdateChecker.currentVersion, draft: true, prerelease: true, body: "draft"),
+             GitHubRelease(tag: "v" + UpdateChecker.currentVersion, draft: false, prerelease: true, body: "New features")]
         }
         current.check()
         try await waitUntilIdle(current)
-        precondition(current.status == .current)
+        precondition(current.status == .current && current.installedNotes == "New features")
+        precondition(UpdateChecker(defaults: preferences).installedNotes == "New features")
         let last = "updates." + UpdateChecker.currentVersion + ".lastAttempt"
         preferences.set(Date(timeIntervalSinceNow: -25 * 60 * 60), forKey: last)
         let due = UpdateChecker(defaults: preferences) {

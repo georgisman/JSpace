@@ -12,23 +12,23 @@ extension Color {
         })
     }
     static let canvas = pair(0x101216,0xF7F8FA)
-    static let rail = pair(0x191C21,0xECEFF2)
-    static let tile = pair(0x1A1D22,0xFFFFFF)
-    static let secondaryTile = pair(0x21252C,0xFFFFFF)
+    static let rail = pair(0x151B24,0xEAF0F5)
+    static let tile = pair(0x181F2A,0xFFFFFF)
+    static let secondaryTile = pair(0x202A37,0xFFFFFF)
     static let hoverFill = pair(0x292E36,0xE2E7EB)
     static let track = pair(0x353A42,0xDCE1E7)
     static let ink = pair(0xF6F7FA,0x161D26)
     static let dim = pair(0xA3AAB6,0x586472)
     static let quiet = pair(0x919AA7,0x636F7C)
     static let line = pair(0xDEE7FF,0x152635).opacity(0.10)
-    static let aqua = pair(0x91DFE0,0x11777F)
+    static let aqua = pair(0x8DE6E5,0x11777F)
     static let accentFill = pair(0x8BDBDB,0x83D6D7)
-    static let lagoon = pair(0x88D9D9,0x58B7BC)
-    static let seafoam = pair(0x969EEE,0x777FCF)
+    static let lagoon = pair(0x77D8D4,0x58B7BC)
+    static let seafoam = pair(0xA19BFA,0x777FCF)
     static let apricot = pair(0xEDB585,0xAE5B1D)
     static let mint = pair(0x82D8B2,0x187350)
-    static let selection = pair(0x253437,0xD1E9E9)
-    static let activeTile = pair(0x262B32,0xFFFFFF)
+    static let selection = pair(0x1E3944,0xCDE9EF)
+    static let activeTile = pair(0x212D39,0xFFFFFF)
     static let segment = pair(0x101216,0xE0E5EA)
     static let thumb = pair(0x363B44,0xFFFFFF)
 }
@@ -119,7 +119,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) { content() }
             .padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color.tile, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .background(LinearGradient(colors:[Color.secondaryTile.opacity(0.72), Color.tile], startPoint:.topLeading, endPoint:.bottomTrailing), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(Color.line, lineWidth: 0.8))
     }
 }
@@ -206,5 +206,26 @@ struct SwitchStrip<Key: Hashable, Content: View>: View {
                 }.buttonStyle(.plain)
             }
         }.padding(3).background(Color.segment, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+extension PathGuide {
+    var color: Color {
+        switch self {
+        case .system: return .pair(0xFFA38F, 0xAD392F)
+        case .personal, .library: return .apricot
+        case .cache, .program: return .aqua
+        case .ordinary: return .dim
+        }
+    }
+}
+
+struct GuideMark: View {
+    let guide: PathGuide
+    var body: some View {
+        if guide != .ordinary {
+            Image(systemName: guide.symbol).font(.system(size: 12, weight: .medium))
+                .foregroundStyle(guide.color).help(guide.hint).accessibilityLabel(guide.hint)
+        }
     }
 }

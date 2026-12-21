@@ -9,10 +9,10 @@
   <key>CFBundleName</key><string>JSpace</string>
   <key>CFBundleDisplayName</key><string>JSpace</string>
   <key>CFBundleIconFile</key><string>JSpace.icns</string>
-  <key>CFBundleShortVersionString</key><string>0.2.0</string>
-  <key>JSpaceVersion</key><string>0.2.0-beta.1</string>
+  <key>CFBundleShortVersionString</key><string>0.3.0</string>
+  <key>JSpaceVersion</key><string>0.3.0-beta.1</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Georgii Nesmeyanov</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>

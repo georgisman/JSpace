@@ -93,6 +93,7 @@ def bind(image, stage):
             "Missing HFS+ volume or Finder open-folder flag")
     block = unpack_from(">I", header, 40)[0]
     entries = {}
+    icon_locations = []
     paths = {1: None}
     for parent, name, offset in records(data, base, block, header):
         cnid, created = unpack_from(">II", data, offset + 8)
@@ -102,6 +103,17 @@ def bind(image, stage):
             require(name == VOL and cnid == 2, "Wrong volume name")
         paths[cnid] = path
         entries[path] = cnid, created, offset
+        # makehybrid fills Finder's icon location with (-1,-1) for every
+        # entry, including files inside signed bundles. On copy, HFS+ exposes
+        # this as com.apple.FinderInfo and strict codesign verification fails.
+        # Only normalize this exact placeholder in our newly created catalog.
+        # Leave the volume icon, Applications link and Finder layout alone.
+        if path.parts[:1] == ("JSpace.app",):
+            finder = data[offset + 48:offset + 80]
+            if finder == bytes(10) + bytes.fromhex("ffffffff") + bytes(18):
+                icon_locations.append(offset + 58)
+            else:
+                require(finder == bytes(32), "Unexpected Finder metadata in " + str(path))
         if stat.S_ISDIR(mode):
             continue
         length = unpack_from(">Q", data, offset + 88)[0]
@@ -134,13 +146,21 @@ def bind(image, stage):
         layout = layout.replace(marker, actual)
     require(data[target:target + len(layout)] == TEMPLATE.read_bytes(), "Template mismatch")
     with image.open("r+b") as output:
+        for location in icon_locations:
+            output.seek(location)
+            output.write(bytes(4))
         output.seek(target)
         output.write(layout)
         # Some makehybrid versions discard the root folder's custom icon bit.
         flags = unpack_from(">H", data, root_offset + 56)[0]
         output.seek(root_offset + 56)
         output.write(pack(">H", flags | 0x0400))
-    print("Verified installer payload, Applications link, Finder layout and background.")
+    with image.open("rb") as check:
+        for path, (_, _, offset) in entries.items():
+            if path.parts[:1] == ("JSpace.app",):
+                check.seek(offset + 48)
+                require(check.read(32) == bytes(32), "Invalid bundle metadata in " + str(path))
+    print("Verified installer payload, bundle metadata, Applications link, Finder layout and background.")
 
 
 if __name__ == "__main__":

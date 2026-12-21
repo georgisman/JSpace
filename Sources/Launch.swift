@@ -15,62 +15,120 @@ struct LaunchPanel: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 16) {
             GeometryReader { geo in
                 let h = geo.size.height
-                let compact = h < 515
+                let compact = h < 485 || geo.size.width < 850
+                let diameter = min(h * 0.62, geo.size.width * 0.34, 340)
                 ZStack {
                     if let image {
                         Image(nsImage: image).resizable().interpolation(.high)
-                            .frame(width: geo.size.width, height: h)
-                            .accessibilityHidden(true)
+                            .frame(width: geo.size.width, height: h).accessibilityHidden(true)
                     }
-                    VStack(spacing: 0) {
-                        Text(drive.isFolder ? tr("Свободно на диске с папкой","Free on this folder’s drive") : tr("Свободно на диске","Available space"))
-                            .font(.system(size: 17,weight: .medium)).foregroundStyle(Color.ink.opacity(0.82))
-                        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text(known ? free[0] : "—").font(.system(size: compact ? 76 : 92,weight:.semibold)).tracking(-3)
-                            if known { Text(free.last ?? "").font(.system(size: compact ? 47 : 57,weight:.medium)).tracking(-1.5) }
-                        }.lineLimit(1).minimumScaleFactor(0.7)
-                        Text(known ? human(drive.used,compact:true) + tr(" занято из "," used of ") + human(drive.total,compact:true) : tr("Ёмкость недоступна","Capacity unavailable"))
-                            .foregroundStyle(Color.dim).font(.system(size:15))
-                        Button { model.startScan(.overview) } label: {
-                            HStack(spacing: 11) {
-                                Image(systemName: "viewfinder").font(.system(size: 19, weight: .medium))
-                                Text(tr("Сканировать","Scan")).font(.system(size: 19,weight: .semibold)).tracking(-0.4)
-                            }.foregroundStyle(Color(0x10292F)).frame(width: 244, height: compact ? 52 : 58)
-                                .background(LinearGradient(colors: [Color(0xA4E7E5), Color(0x78D1D5)],startPoint:.topLeading,endPoint:.bottomTrailing),
-                                            in: RoundedRectangle(cornerRadius: 19,style:.continuous))
-                                .shadow(color: Color.lagoon.opacity(hovered ? 0.26 : 0.12), radius: 21, y: 7)
-                                .scaleEffect(hovered ? 1.02 : 1)
-                                .animation(.easeOut(duration: 0.16),value:hovered)
-                        }.buttonStyle(.plain).onHover { hovered = $0 }
-                            .keyboardShortcut(.return, modifiers: []).padding(.top, compact ? 22 : 32)
-                        if !drive.isFolder {
+                    LinearGradient(colors: [Color.canvas.opacity(0.52), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    HStack(spacing: 22) {
+                        VStack(alignment: .leading, spacing: 0) {
                             HStack(spacing: 8) {
-                                Toggle(tr("Замер скорости","Speed test"), isOn:$model.checkSpeed)
-                                    .toggleStyle(.switch).controlSize(.small).labelsHidden()
-                                Button(tr("Замер скорости","Speed test")) { model.checkSpeed.toggle() }
-                                    .buttonStyle(.plain).font(.system(size: 13,weight:.medium)).foregroundStyle(Color.ink.opacity(0.86))
-                            }.padding(.top, compact ? 14 : 19)
-                            .help(tr("Запись и чтение временного файла на 64 МиБ","Write and read a temporary 64 MiB file"))
+                                Circle().fill(drive.free >= drive.reserve ? Color.mint : Color.apricot)
+                                    .frame(width: 7, height: 7).shadow(color: Color.mint.opacity(0.5), radius: 5)
+                                Text(drive.isFolder ? tr("Свободно на диске с папкой","Free on this folder’s drive") : tr("Свободно на диске","Available space"))
+                                    .font(.system(size: 16, weight: .medium)).foregroundStyle(Color.ink.opacity(0.88))
+                            }
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(known ? free[0] : "—").font(.system(size: compact ? 75 : 98, weight: .semibold, design: .rounded)).tracking(-3)
+                                if known {
+                                    Text(free.last ?? "").font(.system(size: compact ? 38 : 50,weight:.medium,design:.rounded))
+                                        .foregroundStyle(Color.aqua)
+                                }
+                            }.lineLimit(1).minimumScaleFactor(0.7).padding(.bottom, 2)
+                            Text(known ? human(drive.used,compact:true) + tr(" занято из "," used of ") + human(drive.total,compact:true) : tr("Ёмкость недоступна","Capacity unavailable"))
+                                .foregroundStyle(Color.dim).font(.system(size: 15, weight: .medium))
+                            Button { model.startScan(.overview) } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "viewfinder").font(.system(size: 19, weight: .medium))
+                                    Text(tr("Сканировать","Scan")).lineLimit(1).minimumScaleFactor(0.9).font(.system(size: 17, weight: .semibold))
+                                    Spacer(minLength: 10)
+                                    Image(systemName: "return").font(.system(size: 13, weight: .semibold)).opacity(0.68)
+                                }.foregroundStyle(Color(0x09272C)).padding(.horizontal, 21).frame(width: 252, height: compact ? 50 : 56)
+                                    .background(LinearGradient(colors: [Color(0xB0F6E1), Color(0x76D6EC)], startPoint:.leading,endPoint:.trailing),
+                                                in: RoundedRectangle(cornerRadius: 16,style:.continuous))
+                                    .shadow(color: Color.lagoon.opacity(hovered ? 0.32 : 0.14), radius: 18, y: 7)
+                                    .scaleEffect(hovered ? 1.02 : 1)
+                                    .animation(.easeOut(duration: 0.16),value:hovered)
+                            }.buttonStyle(.plain).onHover { hovered = $0 }
+                                .keyboardShortcut(.return, modifiers: []).padding(.top, compact ? 23 : 32)
+                            if !drive.isFolder {
+                                HStack(spacing: 8) {
+                                    Toggle(tr("Замер скорости","Speed test"), isOn:$model.checkSpeed)
+                                        .toggleStyle(.switch).controlSize(.small).labelsHidden()
+                                    Button(tr("Замер скорости","Speed test")) { model.checkSpeed.toggle() }
+                                        .buttonStyle(.plain).font(.system(size: 13,weight:.medium))
+                                    ToolButton(symbol:"info.circle",hint:tr("О замере скорости","About the speed test")) { model.sheet = .speed }
+                                }.padding(.top, 12)
+                                .help(tr("Запись и чтение временного файла на 64 МиБ","Write and read a temporary 64 MiB file"))
+                            }
                         }
-                    }.position(x:geo.size.width/2,y:h * 0.39)
-                    Button { model.sheet = .cosmos } label: {
-                        Color.clear.frame(width: geo.size.width*0.17, height:h*0.16).contentShape(Rectangle())
-                    }.buttonStyle(.plain).position(x:geo.size.width*0.85,y:h*0.26)
-                        .accessibilityLabel(tr("Большая Медведица","Ursa Major"))
-                }
-            }.padding(.horizontal,-30)
+                        Spacer(minLength: 0)
+                        if known {
+                            Button { model.sheet = .cosmos } label: {
+                                CapacityDial(drive: drive).frame(width: diameter, height: diameter)
+                            }.buttonStyle(.plain).help(tr("Сколько ещё снимков RAW поместится?","How many more RAW photos fit?"))
+                        }
+                    }.padding(.horizontal, compact ? 42 : 62).offset(y: -h * 0.105)
+                }.frame(width: geo.size.width, height: h)
+                    .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).strokeBorder(Color.line))
+            }
             if drive.isFolder {
                 Label(tr("Сканируется только выбранная папка. Замер скорости доступен при проверке диска целиком.","Only the selected folder is scanned. Speed tests are available for entire drives."),
                       systemImage:"folder").font(.system(size:13)).foregroundStyle(Color.dim).padding(20)
             } else if known {
-                ReservePanel(drive: drive).padding(.top, 6)
+                ReservePanel(drive: drive)
             }
         }
     }
 }
+
+private struct CapacityDial: View {
+    let drive: Target
+    private var ratio: Double { drive.ratio }
+    private var accent: Color { drive.free < drive.reserve ? .apricot : .aqua }
+    var body: some View {
+        GeometryReader { geo in
+            let d = geo.size.width
+            let width = d * 0.044
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Color.canvas.opacity(0.97),Color.tile.opacity(0.77)],center:.center,startRadius:0,endRadius:d/2))
+                Circle().strokeBorder(Color.line)
+                Canvas { ctx, size in
+                    let r = size.width/2
+                    for i in 0..<100 {
+                        let angle = Double(i) * .pi / 50 - .pi/2
+                        var path = Path()
+                        let outer = r - 6, inner = outer - (i % 5 == 0 ? 11 : 5)
+                        path.move(to:.init(x:r+inner*cos(angle), y:r+inner*sin(angle)))
+                        path.addLine(to:.init(x:r+outer*cos(angle), y:r+outer*sin(angle)))
+                        ctx.stroke(path, with:.color(Double(i)/100 < ratio ? accent.opacity(0.75) : Color.dim.opacity(0.32)), lineWidth: 1.2)
+                    }
+                }
+                Circle().stroke(Color.track.opacity(0.66),lineWidth:width).padding(d * 0.11)
+                Circle().trim(from: 0, to: ratio)
+                    .stroke(AngularGradient(colors: [Color.seafoam, Color.lagoon, accent, Color.seafoam],center:.center),
+                            style: StrokeStyle(lineWidth:width,lineCap:.round))
+                    .rotationEffect(.degrees(-90)).padding(d * 0.11)
+                Circle().fill(Color.ink).frame(width:width * 0.67,height:width * 0.67)
+                    .shadow(color:accent,radius:5).offset(y: -d * 0.39).rotationEffect(.degrees(ratio * 360))
+                VStack(spacing: 6) {
+                    Image(systemName:drive.icon).font(.system(size:d * 0.079)).foregroundStyle(accent)
+                    Text(ratio.formatted(.percent.precision(.fractionLength(0))))
+                        .font(.system(size:d * 0.163, weight:.semibold, design:.rounded)).tracking(-1.5)
+                    SmallTitle(tr("Занято","Used"))
+                }
+            }
+        }
+    }
+}
+
 
 private struct ReservePanel: View {
     let drive: Target

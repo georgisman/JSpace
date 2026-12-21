@@ -1,5 +1,5 @@
 #!/bin/bash
-# bash Packaging/dmg.sh path/to/JSpace.app path/to/JSpace-0.2.0-beta.1.dmg
+# bash Packaging/dmg.sh path/to/JSpace.app path/to/JSpace-0.3.0-beta.1.dmg
 # Build, bind Finder artwork and verify the image without mounting a volume.
 set -euo pipefail
 
@@ -18,13 +18,14 @@ fi
 plist="$app/Contents/Info.plist"
 test "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" = studio.nesmeyanov.JSpace
 test "$(plutil -extract CFBundleExecutable raw -o - "$plist")" = JSpace
+[[ "$(lipo -archs "$app/Contents/MacOS/JSpace")" == arm64 ]] || { echo "Apple silicon only" >&2; exit 65; }
 codesign --verify --deep --strict "$app"
 
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/jspace-dmg.XXXXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 stage="$tmp/JSpace"
 mkdir "$stage"
-ditto --noextattr --noqtn "$app" "$stage/JSpace.app"
+ditto "$app" "$stage/JSpace.app"
 codesign --verify --deep --strict "$stage/JSpace.app"
 ln -s /Applications "$stage/Applications"
 cp "$app/Contents/Resources/JSpace.icns" "$stage/.VolumeIcon.icns"

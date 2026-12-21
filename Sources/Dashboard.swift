@@ -129,12 +129,13 @@ private struct SummaryRow: View {
                     Text(cache ? item.cacheTitle : item.name)
                         .font(.system(size:14,weight:.medium)).lineLimit(1).truncationMode(.middle)
                         .foregroundStyle(hover ? Color.aqua : Color.ink)
+                    GuideMark(guide: .classify(item.path, cache: cache))
                     Spacer(minLength:3)
                     Text(human(item.bytes)).font(.system(size:14,weight:.medium)).monospacedDigit().fixedSize()
                 }.frame(maxHeight:.infinity).contentShape(Rectangle())
             }.buttonStyle(.plain).onHover { hover = $0 }
             FinderButton(path:item.path)
-        }.help(item.shortPath).contextMenu { EntryMenu(item:item) }
+        }.help(item.shortPath + "\n" + PathGuide.classify(item.path, cache: cache).hint).contextMenu { EntryMenu(item:item) }
     }
 }
 

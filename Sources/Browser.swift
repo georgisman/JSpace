@@ -15,6 +15,13 @@ struct BrowserView: View {
                 toolbar
                 VStack(spacing: 0) {
                     summary(total: total)
+                    if folder && model.location != "/" && PathGuide.classify(model.location) != .ordinary {
+                        let guide = PathGuide.classify(model.location)
+                        Label(guide.advice, systemImage: guide.symbol)
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(guide.color)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 22).padding(.vertical, 9)
+                            .background(guide.color.opacity(0.08))
+                    }
                     headers(columns)
                     if model.folderLoading {
                         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -219,8 +226,9 @@ struct BrowserView: View {
                 Text(human(bytes))
             }
             Spacer()
-            Image(systemName: "lock").font(.system(size: 12))
-            Text(tr("Удаление через Finder", "Delete in Finder"))
+            Button { model.sheet = .legend } label: {
+                Label(tr("Обозначения", "Legend"), systemImage: "questionmark.circle")
+            }.buttonStyle(.plain).foregroundStyle(Color.aqua)
         }.font(.system(size: 13)).monospacedDigit().foregroundStyle(Color.dim)
             .frame(height: 48)
             .overlay(alignment: .top) { Color.line.frame(height: 0.7) }
@@ -381,6 +389,8 @@ private struct BrowserRow: View {
     let tab: Tab
     let countColumn: Bool
 
+    private var guide: PathGuide { .classify(item.path, cache: tab == .caches) }
+
     private var kind: String {
         if countColumn { return grouped(item.fileCount) }
         if tab == .caches { return item.systemCache ? tr("Системный", "System") : tr("Пользовательский", "User") }
@@ -421,7 +431,7 @@ private struct BrowserRow: View {
                 .frame(height: 60).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(item.isDirectory ? item.path + "\n" + tr("Файлов", "Files") + " · " + grouped(item.fileCount) : item.path)
+            .help(item.path + "\n" + guide.hint + (item.isDirectory ? "\n" + fileCountLabel(item.fileCount) : ""))
             FinderButton(path: item.path).frame(width: columns.finder)
         }
         .overlay(alignment: .bottom) { Color.line.frame(height: 0.7) }
@@ -443,6 +453,7 @@ private struct BrowserRow: View {
                 HStack(spacing: 6) {
                     Text(tab == .caches ? item.cacheTitle : item.name)
                         .font(.system(size: 14, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                    GuideMark(guide: guide)
                     if item.isDirectory && tab == .folders {
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color.quiet)
                     }

@@ -21,16 +21,12 @@ if [[ "$identifier" != "studio.nesmeyanov.JSpace" || "$binary" != "JSpace" ]]; t
     exit 65
 fi
 version="$(plutil -extract CFBundleShortVersionString raw -o - "$plist")"
-filename="JSpace-${version}-beta.1.pkg"
+filename="JSpace-$(plutil -extract JSpaceVersion raw -o - "$plist")-arm64.pkg"
 codesign --verify --deep --strict "$app"
-case "$(lipo -archs "$app/Contents/MacOS/$binary")" in
-    arm64) arch="arm64" ;;
-    x86_64) arch="x86_64" ;;
-    "arm64 x86_64"|"x86_64 arm64") arch="arm64,x86_64" ;;
-    *) echo "Unsupported app architecture" >&2; exit 65 ;;
-esac
+arch=arm64
+[[ "$(lipo -archs "$app/Contents/MacOS/$binary")" == "$arch" ]] || { echo "Apple silicon only" >&2; exit 65; }
 mkdir "$tmp/root"
-ditto --noextattr --noqtn "$app" "$tmp/root/JSpace.app"
+ditto "$app" "$tmp/root/JSpace.app"
 pkgbuild --analyze --root "$tmp/root" "$tmp/components.plist"
 # A copy elsewhere on the system must not redirect an upgrade outside /Applications.
 plutil -replace 0.BundleIsRelocatable -bool NO "$tmp/components.plist"

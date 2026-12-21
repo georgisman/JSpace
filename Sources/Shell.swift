@@ -17,7 +17,9 @@ struct RootView: View {
     @State private var dismissedVersion: String?
     var body: some View {
         HStack(spacing: 0) {
-            Sidebar().frame(width: 243).background(Color.rail)
+            Sidebar().frame(width: 243).background(
+                LinearGradient(colors: [Color.aqua.opacity(0.055), Color.clear, Color.seafoam.opacity(0.05)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing).background(Color.rail))
             Rectangle().fill(Color.line).frame(width: 1)
             VStack(alignment: .leading, spacing: 0) {
                 if let target = model.selected {
@@ -80,7 +82,7 @@ struct Sidebar: View {
                         .foregroundStyle(Color.aqua).padding(.vertical, 4).padding(.horizontal, 7)
                         .background(Color.selection, in: RoundedRectangle(cornerRadius: 6))
                 }.contentShape(Rectangle())
-            }.buttonStyle(.plain).padding(.leading, 3).padding(.top, 49).padding(.bottom, 23)
+            }.buttonStyle(.plain).padding(.leading, 3).padding(.top, 42).padding(.bottom, 17)
             ScrollView {
                 VStack(spacing: 3) {
                     NavItem(text: tr("Сканирование", "Scan"), symbol: "viewfinder", active: !results) {
@@ -89,6 +91,7 @@ struct Sidebar: View {
                     NavItem(text: Tab.overview.title, symbol: "square.grid.2x2", active: results && model.tab == .overview) { model.navigate(.overview) }
                     NavItem(text: tr("Файлы и папки","Files and folders"), symbol: "folder", active: results && [.folders,.largest].contains(model.tab)) { model.navigate(.folders) }
                     NavItem(text: Tab.caches.title, symbol: "square.3.layers.3d", active: results && model.tab == .caches) { model.navigate(.caches) }
+                    NavItem(text: tr("Удаление программ","Uninstall apps"), symbol: "trash", active: model.sheet == .uninstall) { model.sheet = .uninstall }
                     NavItem(text: tr("История","History"), symbol: "clock.arrow.circlepath", active: model.sheet == .history) { model.sheet = .history }
                     HStack {
                         SmallTitle(tr("Диски","Drives"))
@@ -101,6 +104,7 @@ struct Sidebar: View {
                         .padding(.top, 5)
                 }
             }.scrollIndicators(.hidden).disabled(model.running)
+            NavItem(text: tr("Подсказки","Controls and tips"), symbol: "questionmark.circle", shortcut: "⌘/") { model.sheet = .legend }
             NavItem(text: tr("Настройки","Settings"), symbol: "slider.horizontal.3", shortcut: "⌘ ,") { model.sheet = .settings }
                 .padding(.bottom, 10)
             SwitchStrip(choices: AppTheme.allCases, choice: $model.theme, stretch: true) { theme in
@@ -109,7 +113,7 @@ struct Sidebar: View {
             Button { model.sheet = .about } label: {
                 Text("by Nesmeyanov").font(.system(size: 12,weight:.medium)).foregroundStyle(Color.quiet)
                     .frame(maxWidth: .infinity).contentShape(Rectangle())
-            }.buttonStyle(.plain).padding(.top, 15).padding(.bottom, 21)
+            }.buttonStyle(.plain).padding(.top, 12).padding(.bottom, 14)
         }.padding(.horizontal, 15)
     }
 }
@@ -128,7 +132,7 @@ private struct NavItem: View {
                 Text(text).font(.system(size: 14, weight: active ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.86)
                 Spacer(minLength: 0)
                 if let shortcut { Text(shortcut).foregroundStyle(Color.quiet).font(.system(size: 12)) }
-            }.padding(.horizontal, 13).frame(height: 40).contentShape(Rectangle())
+            }.padding(.horizontal, 13).frame(height: 37).contentShape(Rectangle())
                 .background(active ? Color.selection : hover ? .hoverFill : .clear, in: RoundedRectangle(cornerRadius: 10))
                 .foregroundStyle(active ? Color.aqua : Color.ink.opacity(0.86))
         }.buttonStyle(.plain).onHover { hover = $0 }
@@ -193,6 +197,11 @@ private struct Header: View {
                         Label(grouped(snap.scan.skippedCount),systemImage:"exclamationmark.triangle")
                             .font(.system(size: 12, weight: .medium)).foregroundStyle(Color.apricot)
                     }.buttonStyle(.plain).help(tr("Не удалось прочитать некоторые объекты","Some items could not be read"))
+                }
+                if model.snapshot != nil && !model.showStart {
+                    Button { model.sheet = .insights } label: {
+                        Label(tr("Анализ", "Insights"), systemImage: "cpu")
+                    }.buttonStyle(Press()).help(tr("Локальный анализ", "On-device analysis"))
                 }
                 Button { model.reveal(model.tab == .folders && !model.showStart ? model.location : drive.path) } label: {
                     Label(tr("В Finder", "Show in Finder"), systemImage: "arrow.up.forward.square")

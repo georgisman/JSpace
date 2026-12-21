@@ -168,7 +168,7 @@ private struct MapTile: View {
                 }
             }.frame(width: w, height: h).clipped().contentShape(Rectangle())
         }.buttonStyle(.plain)
-            .help((region.entry?.shortPath ?? tr("Все объекты","All items")) + " • " + human(region.bytes))
+            .help((region.entry.map { $0.shortPath + "\n" + PathGuide.classify($0.path).hint } ?? tr("Все объекты","All items")) + " • " + human(region.bytes))
             .onHover { hovered = $0 }
             .contextMenu { if let entry = region.entry { EntryMenu(item: entry) } }
     }
